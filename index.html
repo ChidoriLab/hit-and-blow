@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f4ef">
+  <title>Hit and Blow — v9</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #202722;
+      --muted: #68716b;
+      --paper: #f5f4ef;
+      --card: #fffefa;
+      --line: #e5e5dc;
+      --green: #286b4c;
+      --green-dark: #1c5138;
+      --mint: #e7f2e9;
+      --orange: #b45b35;
+      font-family: ui-rounded, "Hiragino Maru Gothic ProN", "Yu Gothic", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      background: radial-gradient(ellipse at 50% -15%, #e1eee3 0, transparent 48%), var(--paper);
+    }
+    .page { width: min(100% - 32px, 650px); margin: 0 auto; padding: 38px 0 48px; }
+    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; }
+    .brand { display: flex; align-items: center; gap: 11px; font-weight: 800; letter-spacing: .02em; }
+    .brand-mark { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 13px; color: white; background: var(--green); font-size: 17px; }
+    .version { color: var(--muted); font: 700 11px/1.2 ui-monospace, monospace; letter-spacing: .1em; }
+    .card { padding: clamp(22px, 6vw, 38px); border: 1px solid var(--line); border-radius: 25px; background: var(--card); box-shadow: 0 16px 45px #2833290b; }
+    .eyebrow { margin: 0 0 10px; color: var(--green); font-size: 12px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+    h1 { margin: 0; font-size: clamp(29px, 7vw, 42px); letter-spacing: -.045em; line-height: 1.2; }
+    .intro { margin: 12px 0 26px; color: var(--muted); line-height: 1.8; font-size: 14px; }
+    .rules { display: flex; gap: 9px; margin: 0 0 27px; }
+    .rule { flex: 1; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: #fbfaf6; color: var(--muted); font-size: 12px; line-height: 1.6; }
+    .rule strong { display: block; margin-bottom: 2px; color: var(--ink); font-size: 14px; }
+    .rule .hit { color: var(--green); } .rule .blow { color: var(--orange); }
+    .length-setting { display: flex; align-items: center; justify-content: space-between; margin: -8px 2px 20px; }
+    .length-setting label { margin: 0; }
+    select { min-width: 100px; padding: 9px 12px; border: 1px solid #d9ddd5; border-radius: 11px; color: var(--ink); background: white; font: inherit; font-weight: 700; }
+    select:focus { outline: 2px solid #286b4c55; }
+    select:disabled { background: #f3f3ef; }
+    .length-hint { margin-left: 5px; color: var(--muted); font-size: 11px; font-weight: 500; }
+    label { display: block; margin-bottom: 9px; font-size: 13px; font-weight: 800; }
+    .digit-slots { display: flex; justify-content: center; gap: 10px; margin: 0 auto 17px; }
+    .digit-slot { display: grid; place-items: center; width: clamp(48px, 13vw, 62px); height: 62px; border: 1px solid #d9ddd5; border-radius: 14px; background: white; color: var(--ink); font: 800 25px/1 ui-monospace, monospace; box-shadow: inset 0 -3px 0 #f1f1eb; }
+    .digit-slot.filled { border-color: #9fbea9; background: #f6fbf6; }
+    .keypad { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 10px; }
+    .edit-actions { margin-bottom: 8px; }
+    .edit-actions .key { flex: 1; }
+    .action-row > button { flex: 1; min-height: 50px; }
+    .give-up { border: 1px solid #f0b2c0; border-radius: 14px; color: #a33f5a; background: #fff0f3; font-size: 13px; }
+    .give-up:hover:not(:disabled) { background: #ffe0e8; }
+    .key { min-height: 48px; border: 1px solid var(--line); border-radius: 12px; color: var(--ink); background: #fbfaf6; font: 800 18px/1 ui-monospace, monospace; box-shadow: 0 2px 0 #e6e5dd; }
+    .key:hover:not(:disabled) { border-color: #b5cbbc; background: var(--mint); }
+    .key.utility { color: var(--muted); font-family: inherit; font-size: 12px; line-height: 1.2; }
+    .entry { display: flex; gap: 10px; }
+    button { border: 0; cursor: pointer; font: inherit; font-weight: 800; transition: background .15s, transform .15s; }
+    button:active { transform: translateY(1px); }
+    .submit { min-width: 110px; padding: 0 20px; border-radius: 14px; color: white; background: var(--green); }
+    .submit:hover { background: var(--green-dark); }
+    button:disabled { cursor: not-allowed; opacity: .45; }
+    .message { min-height: 24px; margin: 10px 2px 0; color: var(--muted); font-size: 13px; }
+    .message.error { color: #ae4937; }
+    .message.success { color: var(--green); font-weight: 800; }
+    .message.give-up { color: #7540aa; font-weight: 800; }
+    .history-head { display: flex; justify-content: space-between; align-items: center; margin: 24px 2px 10px; }
+    .history-head h2 { margin: 0; font-size: 14px; }
+    .count { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+    .history { overflow: hidden; border: 1px solid var(--line); border-radius: 15px; }
+    .empty { padding: 20px; color: #858c86; text-align: center; font-size: 13px; }
+    .guess-row { display: grid; grid-template-columns: 42px 1fr auto; gap: 12px; align-items: center; padding: 12px 15px; background: white; }
+    .guess-row + .guess-row { border-top: 1px solid #eeeee8; }
+    .turn { color: #929992; font-size: 12px; font-variant-numeric: tabular-nums; }
+    .digits { font: 800 19px/1 ui-monospace, monospace; letter-spacing: .15em; }
+    .result { display: flex; gap: 7px; }
+    .badge { min-width: 50px; padding: 6px 8px; border-radius: 9px; text-align: center; font-size: 11px; font-weight: 800; }
+    .badge.hit { color: var(--green); background: var(--mint); }
+    .badge.blow { color: var(--orange); background: #fbede5; }
+    .actions { display: flex; justify-content: flex-end; margin-top: 17px; }
+    .restart { padding: 10px 13px; border-radius: 11px; color: var(--green); background: transparent; font-size: 13px; }
+    .restart:hover { background: var(--mint); }
+    footer { padding: 19px 4px 0; color: #858c86; text-align: center; font-size: 11px; }
+    .victory { position: fixed; z-index: 10; inset: 0; display: grid; place-items: center; overflow: hidden; padding: 24px; background: #173c2ee8; backdrop-filter: blur(7px); animation: veil-in .35s ease-out both; }
+    .victory[hidden] { display: none; }
+    .victory-card { position: relative; z-index: 2; width: min(100%, 410px); padding: 38px 28px 30px; border: 1px solid #ffffff99; border-radius: 28px; background: #fffefa; text-align: center; box-shadow: 0 25px 90px #071d15aa; animation: card-pop .55s cubic-bezier(.2, 1.35, .4, 1) both; }
+    .trophy { display: grid; place-items: center; width: 76px; height: 76px; margin: 0 auto 17px; border-radius: 25px; background: #fff0c5; font-size: 38px; animation: trophy-bounce .9s .3s ease-in-out both; }
+    .victory-kicker { margin: 0 0 7px; color: var(--green); font-size: 12px; font-weight: 900; letter-spacing: .16em; }
+    .victory h2 { margin: 0; font-size: clamp(34px, 9vw, 46px); letter-spacing: -.05em; }
+    .victory-copy { margin: 11px 0 24px; color: var(--muted); line-height: 1.8; }
+    .victory-copy strong { color: var(--green); font-size: 20px; }
+    .victory-again { width: 100%; min-height: 52px; border-radius: 14px; color: white; background: var(--green); font-size: 15px; }
+    .victory-again:hover { background: var(--green-dark); }
+    .confirm-dialog { width: min(calc(100% - 36px), 390px); padding: 28px; border: 1px solid #eadfce; border-radius: 22px; color: var(--ink); background: #fffefa; box-shadow: 0 24px 80px #10251c55; }
+    .confirm-dialog::backdrop { background: #182b25a6; backdrop-filter: blur(4px); }
+    .confirm-dialog h2 { margin: 0 0 9px; font-size: 21px; }
+    .confirm-dialog p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.7; }
+    .confirm-actions { display: flex; gap: 10px; margin-top: 23px; }
+    .confirm-actions button { flex: 1; min-height: 48px; border-radius: 12px; }
+    .continue-button { border: 1px solid #b9dff5; color: #145d84; background: #eaf6ff; }
+    .surrender-button { color: white; background: #b94762; }
+    .surrender-button:hover { background: #96334b; }
+    .confetti { position: fixed; z-index: 1; top: -18px; left: var(--left); width: var(--size); height: calc(var(--size) * 1.65); border-radius: 3px; background: hsl(var(--hue) 82% 66%); opacity: 0; animation: confetti-fall var(--duration) var(--delay) cubic-bezier(.15,.6,.4,1) forwards; }
+    @keyframes veil-in { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes card-pop { from { opacity: 0; transform: translateY(30px) scale(.87); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    @keyframes trophy-bounce { 0%,100% { transform: rotate(0) scale(1); } 35% { transform: rotate(-12deg) scale(1.13); } 70% { transform: rotate(9deg) scale(1.05); } }
+    @keyframes confetti-fall { 0% { opacity: 0; transform: translate3d(0,-5vh,0) rotate(0); } 10% { opacity: 1; } 100% { opacity: .9; transform: translate3d(var(--drift),110vh,0) rotate(var(--spin)); } }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; } }
+    /* v5: bright, playful workshop palette */
+    :root { --green: #087f73; --green-dark: #06665d; --mint: #d8f7ed; --orange: #bd4e18; --paper: #fff9ec; --line: #ece3d2; }
+    body { background: radial-gradient(ellipse at 6% 6%, #ffd5e8 0, transparent 27%), radial-gradient(ellipse at 96% 20%, #c7eaff 0, transparent 28%), radial-gradient(ellipse at 88% 94%, #ffe5ad 0, transparent 25%), #fff9ec; }
+    .brand-mark { background: linear-gradient(135deg, #ff7a59, #e84d9b 54%, #8557d8); box-shadow: 0 5px 13px #d45b8c40; }
+    .version { padding: 7px 9px; border: 1px solid #e8dcff; border-radius: 99px; color: #7044af; background: #f4edff; }
+    .card { border-color: #f0e5d2; box-shadow: 0 18px 55px #71512717; }
+    .eyebrow { display: table; padding: 6px 10px; border-radius: 99px; color: #a14276; background: #ffe4f0; letter-spacing: .1em; }
+    .rule:first-child { border-color: #b9e7d6; background: linear-gradient(145deg, #effbf5, #dff5e9); }
+    .rule:nth-child(2) { border-color: #ffd2aa; background: linear-gradient(145deg, #fff5e6, #ffead3); }
+    .rule .hit { color: #087a58; }
+    .rule .blow { color: #ad4b13; }
+    .length-setting select { border-color: #d8c5f4; color: #6639a0; background: #f8f2ff; }
+    .digit-slot { border-color: #d8c5f4; background: #f8f2ff; box-shadow: inset 0 -3px 0 #eadcfb; }
+    .digit-slot:nth-child(5n + 1) { border-color: #f4bdd3; background: #fff0f6; box-shadow: inset 0 -3px 0 #fbe0eb; }
+    .digit-slot:nth-child(5n + 2) { border-color: #f2d28f; background: #fff8e5; box-shadow: inset 0 -3px 0 #f8ebc9; }
+    .digit-slot:nth-child(5n + 3) { border-color: #b9e5ce; background: #edfbf2; box-shadow: inset 0 -3px 0 #d9f2e2; }
+    .digit-slot:nth-child(5n + 4) { border-color: #b9dff5; background: #eff8ff; box-shadow: inset 0 -3px 0 #d9effb; }
+    .digit-slot:nth-child(5n) { border-color: #d8c5f4; background: #f8f2ff; box-shadow: inset 0 -3px 0 #eadcfb; }
+    .key:nth-child(5n + 1) { border-color: #f3bfd4; background: #fff0f6; }
+    .key:nth-child(5n + 2) { border-color: #f1d492; background: #fff8e5; }
+    .key:nth-child(5n + 3) { border-color: #bde5ce; background: #edfbf2; }
+    .key:nth-child(5n + 4) { border-color: #b9dff5; background: #eff8ff; }
+    .key:nth-child(5n) { border-color: #d8c5f4; background: #f8f2ff; }
+    .key:hover:not(:disabled) { border-color: #a78bd2; background: #efe4ff; }
+    .key:disabled { color: #878b91; background: #f0efed; box-shadow: none; }
+    .submit { background: linear-gradient(115deg, #087f73, #1689b1); box-shadow: 0 5px 14px #087f7330; }
+    .submit:hover { background: linear-gradient(115deg, #06665d, #126d91); }
+    .badge.hit { color: #087a58; background: #d8f7e7; }
+    .badge.blow { color: #a84712; background: #ffead4; }
+    .guess-row:nth-child(4n + 1) { background: #fff9fb; }
+    .guess-row:nth-child(4n + 2) { background: #fffdf5; }
+    .restart { color: #7540aa; }
+    .restart:hover { color: #5e2f91; background: #f4edff; }
+    /* v6: keep every number-related control and display in one blue family */
+    .length-setting select { border-color: #9ccbe7; color: #145d84; background: #eaf6ff; }
+    .digit-slot, .digit-slot:nth-child(n) { border-color: #9ccbe7; color: #145d84; background: #eaf6ff; box-shadow: inset 0 -3px 0 #d2eafa; }
+    .key[data-digit], .key[data-digit]:nth-child(n) { border-color: #9ccbe7; color: #145d84; background: #eaf6ff; }
+    .key[data-digit]:hover:not(:disabled) { border-color: #5ba7d1; color: #104d70; background: #d8efff; }
+    .key[data-digit]:disabled { border-color: #d7e4eb; color: #8a9ca7; background: #eff4f7; }
+    .digits { color: #145d84; }
+    .count, .turn { color: #145d84; }
+    @media (max-width: 440px) { .page { padding-top: 23px; } .entry { gap: 7px; } .submit { min-width: 88px; padding: 0 13px; } .guess-row { grid-template-columns: 32px 1fr auto; gap: 7px; padding: 11px; } .badge { min-width: 43px; padding: 6px 5px; } }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header>
+      <div class="brand"><span class="brand-mark" aria-hidden="true">H·B</span><span>数字推理ゲーム</span></div>
+      <span class="version">WORKSHOP DEMO · V9</span>
+    </header>
+    <section class="card" aria-labelledby="title">
+      <p class="eyebrow">Think. Guess. Discover.</p>
+      <h1 id="title">Hit and Blow</h1>
+      <p class="intro">コンピューターが選んだ、重複のない数字を当てよう。予想の回数に制限はありません。</p>
+      <div class="rules" aria-label="ルール">
+        <div class="rule"><strong class="hit">Hit</strong>数字も位置も正解</div>
+        <div class="rule"><strong class="blow">Blow</strong>数字は正解、位置は違う</div>
+      </div>
+      <div class="length-setting">
+        <label for="digit-count">問題の桁数</label>
+        <select id="digit-count" aria-label="問題の桁数">
+          <option value="3">3桁</option>
+          <option value="4" selected>4桁</option>
+          <option value="5">5桁</option>
+        </select>
+      </div>
+      <form id="guess-form" novalidate>
+        <label id="guess-label">あなたの予想 <span class="length-hint" id="length-hint">4桁</span></label>
+        <div class="entry">
+          <div class="digit-slots" id="digit-slots" role="group" aria-labelledby="guess-label" aria-describedby="message"></div>
+        </div>
+        <div class="keypad" id="keypad" role="group" aria-label="数字キー"></div>
+        <div class="entry edit-actions">
+          <button class="key utility" id="erase" type="button" aria-label="最後の数字を消す">⌫　1つ消す</button>
+          <button class="key utility" id="clear" type="button">クリア</button>
+        </div>
+        <div class="entry action-row">
+          <button class="submit" id="submit" type="submit" disabled>予想する <span aria-hidden="true">→</span></button>
+          <button class="give-up" id="give-up" type="button">ギブアップ</button>
+        </div>
+        <p class="message" id="message" role="status" aria-live="polite">重複しない4桁の数字を入力してください。</p>
+      </form>
+      <div class="history-head"><h2>予想の履歴</h2><span class="count" id="count">0 回</span></div>
+      <div class="history" id="history" aria-live="polite"><div class="empty">予想すると、ここに結果が表示されます。</div></div>
+      <div class="actions"><button class="restart" id="restart" type="button">↻　新しいゲーム</button></div>
+    </section>
+    <footer>数字の重複なし · 何回でも挑戦できます</footer>
+  </main>
+  <section class="victory" id="victory" role="dialog" aria-modal="true" aria-labelledby="victory-title" aria-describedby="victory-copy" hidden>
+    <div class="victory-card">
+      <div class="trophy" aria-hidden="true">🏆</div>
+      <p class="victory-kicker">YOU GOT IT!</p>
+      <h2 id="victory-title">正解！</h2>
+      <p class="victory-copy" id="victory-copy">答えを見つけました。</p>
+      <button class="victory-again" id="victory-again" type="button">もう一度遊ぶ　↻</button>
+    </div>
+  </section>
+  <dialog class="confirm-dialog" id="give-up-dialog" aria-labelledby="give-up-title" aria-describedby="give-up-copy">
+    <h2 id="give-up-title">ギブアップしますか？</h2>
+    <p id="give-up-copy">ギブアップすると答えが表示され、ゲームが終了します。</p>
+    <div class="confirm-actions">
+      <button class="continue-button" id="continue-game" type="button">続ける</button>
+      <button class="surrender-button" id="confirm-give-up" type="button">ギブアップ</button>
+    </div>
+  </dialog>
+  <script>
+    (() => {
+      const form = document.querySelector("#guess-form");
+      const submit = document.querySelector("#submit");
+      const message = document.querySelector("#message");
+      const history = document.querySelector("#history");
+      const count = document.querySelector("#count");
+      const restart = document.querySelector("#restart");
+      const digitCountSelect = document.querySelector("#digit-count");
+      const lengthHint = document.querySelector("#length-hint");
+      const slots = document.querySelector("#digit-slots");
+      const keypad = document.querySelector("#keypad");
+      const erase = document.querySelector("#erase");
+      const clear = document.querySelector("#clear");
+      const giveUp = document.querySelector("#give-up");
+      const victory = document.querySelector("#victory");
+      const victoryCopy = document.querySelector("#victory-copy");
+      const victoryAgain = document.querySelector("#victory-again");
+      const giveUpDialog = document.querySelector("#give-up-dialog");
+      const continueGame = document.querySelector("#continue-game");
+      const confirmGiveUp = document.querySelector("#confirm-give-up");
+      let answer;
+      let digitCount;
+      let guessDigits = [];
+      let attempts;
+      let finished;
+
+      function newAnswer(length) {
+        const digits = Array.from({ length: 10 }, (_, i) => String(i));
+        for (let i = digits.length - 1; i > 0; i -= 1) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [digits[i], digits[j]] = [digits[j], digits[i]];
+        }
+        return digits.slice(0, length).join("");
+      }
+
+      function setMessage(text, kind = "") {
+        message.textContent = text;
+        message.className = `message ${kind}`;
+      }
+
+      function showVictory() {
+        victoryCopy.innerHTML = `答えは <strong>${answer}</strong><br>${attempts} 回目の予想で見つけました。`;
+        victory.hidden = false;
+        for (let index = 0; index < 72; index += 1) {
+          const piece = document.createElement("span");
+          piece.className = "confetti";
+          piece.setAttribute("aria-hidden", "true");
+          piece.style.setProperty("--left", `${Math.random() * 100}%`);
+          piece.style.setProperty("--size", `${6 + Math.random() * 8}px`);
+          piece.style.setProperty("--hue", `${Math.floor(Math.random() * 360)}`);
+          piece.style.setProperty("--duration", `${2.2 + Math.random() * 2.2}s`);
+          piece.style.setProperty("--delay", `${Math.random() * 0.65}s`);
+          piece.style.setProperty("--drift", `${Math.random() * 240 - 120}px`);
+          piece.style.setProperty("--spin", `${Math.random() * 1200 - 600}deg`);
+          victory.append(piece);
+        }
+        victoryAgain.focus();
+      }
+
+      function renderInput() {
+        slots.replaceChildren();
+        for (let index = 0; index < digitCount; index += 1) {
+          const slot = document.createElement("span");
+          slot.className = `digit-slot${guessDigits[index] ? " filled" : ""}`;
+          slot.textContent = guessDigits[index] || "　";
+          slot.setAttribute("aria-label", `${index + 1}桁目: ${guessDigits[index] || "未入力"}`);
+          slots.append(slot);
+        }
+        for (const key of keypad.querySelectorAll("[data-digit]")) {
+          key.disabled = finished || guessDigits.length >= digitCount || guessDigits.includes(key.dataset.digit);
+        }
+        erase.disabled = finished || guessDigits.length === 0;
+        clear.disabled = finished || guessDigits.length === 0;
+        giveUp.disabled = finished;
+        submit.disabled = finished || guessDigits.length !== digitCount;
+      }
+
+      function buildKeypad() {
+        keypad.replaceChildren();
+        for (let digit = 0; digit <= 9; digit += 1) {
+          const key = document.createElement("button");
+          key.type = "button";
+          key.className = "key";
+          key.textContent = String(digit);
+          key.dataset.digit = String(digit);
+          key.setAttribute("aria-label", `${digit}を入力`);
+          key.addEventListener("click", () => {
+            if (finished || guessDigits.length >= digitCount || guessDigits.includes(key.dataset.digit)) return;
+            guessDigits.push(key.dataset.digit);
+            setMessage("予想する数字を入力してください。");
+            renderInput();
+          });
+          keypad.append(key);
+        }
+      }
+
+      function addRow(guess, hits, blows) {
+        if (attempts === 1) history.replaceChildren();
+        const row = document.createElement("div");
+        row.className = "guess-row";
+        const turn = document.createElement("span");
+        turn.className = "turn";
+        turn.textContent = `#${attempts}`;
+        const digits = document.createElement("span");
+        digits.className = "digits";
+        digits.textContent = guess;
+        const result = document.createElement("span");
+        result.className = "result";
+        const hitBadge = document.createElement("span");
+        hitBadge.className = "badge hit";
+        hitBadge.textContent = `${hits} Hit`;
+        const blowBadge = document.createElement("span");
+        blowBadge.className = "badge blow";
+        blowBadge.textContent = `${blows} Blow`;
+        result.append(hitBadge, blowBadge);
+        row.append(turn, digits, result);
+        history.prepend(row);
+      }
+
+      function startGame() {
+        victory.hidden = true;
+        victory.querySelectorAll(".confetti").forEach((piece) => piece.remove());
+        digitCount = Number(digitCountSelect.value);
+        answer = newAnswer(digitCount);
+        attempts = 0;
+        finished = false;
+        guessDigits = [];
+        lengthHint.textContent = `${digitCount}桁`;
+        digitCountSelect.disabled = false;
+        count.textContent = "0 回";
+        history.innerHTML = '<div class="empty">予想すると、ここに結果が表示されます。</div>';
+        setMessage(`重複しない${digitCount}桁の数字を入力してください。`);
+        buildKeypad();
+        renderInput();
+      }
+
+      form.addEventListener("submit", (event) => {
+        event.preventDefault();
+        if (finished) return;
+        const guess = guessDigits.join("");
+        if (guess.length !== digitCount || new Set(guess).size !== digitCount) {
+          setMessage(`数字ボタンで重複しない${digitCount}桁を入力してください。`, "error");
+          return;
+        }
+        const hits = [...guess].filter((digit, index) => digit === answer[index]).length;
+        const sharedDigits = [...guess].filter((digit) => answer.includes(digit)).length;
+        const blows = sharedDigits - hits;
+        attempts += 1;
+        count.textContent = `${attempts} 回`;
+        addRow(guess, hits, blows);
+        guessDigits = [];
+        if (hits === digitCount) {
+          finished = true;
+          digitCountSelect.disabled = true;
+          setMessage(`正解！ ${attempts} 回で答えを見つけました。`, "success");
+          showVictory();
+        } else {
+          setMessage("次の予想を入力してください。");
+        }
+        renderInput();
+      });
+
+      erase.addEventListener("click", () => {
+        if (finished) return;
+        guessDigits.pop();
+        renderInput();
+      });
+      clear.addEventListener("click", () => {
+        if (finished) return;
+        guessDigits = [];
+        renderInput();
+      });
+      giveUp.addEventListener("click", () => {
+        if (finished) return;
+        giveUpDialog.showModal();
+        continueGame.focus();
+      });
+      continueGame.addEventListener("click", () => giveUpDialog.close());
+      confirmGiveUp.addEventListener("click", () => {
+        giveUpDialog.close();
+        finished = true;
+        guessDigits = [];
+        digitCountSelect.disabled = true;
+        setMessage(`ギブアップ：答えは ${answer} でした。新しいゲームでまた挑戦できます。`, "give-up");
+        renderInput();
+      });
+      restart.addEventListener("click", startGame);
+      victoryAgain.addEventListener("click", startGame);
+      digitCountSelect.addEventListener("change", startGame);
+      startGame();
+    })();
+  </script>
+</body>
+</html>
